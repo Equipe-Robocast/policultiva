@@ -32,13 +32,14 @@ const offsetISO = (n) => {
 };
 const brl = (n) => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* ---------- armazenamento local (localStorage, com reserva em memória) ---------- */
-const KEY = 'policultiva:v1';
+const KEY0 = 'policultiva:v1';
+const userKey = () => KEY0 + ':u' + (window.POLI_USER || '');
 const EMPTY = { profile: null, fields: [], crops: [], transactions: [], devices: [] };
 const mem = {};
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 function loadData() {
     try {
-        const raw = localStorage.getItem(KEY);
+        const raw = localStorage.getItem(userKey());
         if (raw)
             return { ...EMPTY, ...JSON.parse(raw) };
     }
@@ -48,7 +49,7 @@ function loadData() {
 function saveData(d) {
     mem.data = d;
     try {
-        localStorage.setItem(KEY, JSON.stringify(d));
+        localStorage.setItem(userKey(), JSON.stringify(d));
     }
     catch (e) { /* ignora */ }
 }
@@ -1290,4 +1291,4 @@ function App() {
         React.createElement(FieldDialog, { open: fieldOpen, onClose: () => setFieldOpen(false), onSave: (f) => add('fields', f) }),
         React.createElement(CropDialog, { open: cropOpen, onClose: () => setCropOpen(false), onSave: (c) => add('crops', c), fields: data.fields })));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App, null));
+window.FarmApp = App; /* a montagem fica em platform.js */

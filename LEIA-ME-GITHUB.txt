@@ -1,0 +1,33 @@
+POLICULTIVA — PUBLICAÇÃO NO GITHUB PAGES
+
+ARQUIVOS DO SITE
+- index.html
+- style.css
+- script.js
+- platform.js
+- config.js
+- logo.svg
+
+CONFIGURAÇÃO OBRIGATÓRIA DO BANCO (SUPABASE)
+1. Crie um projeto em https://supabase.com/ (com ajuda de um responsável, se necessário).
+2. No painel do projeto, abra SQL Editor > New query.
+3. Abra supabase-setup.sql, copie todo o conteúdo, cole no SQL Editor e clique Run.
+4. Em Project Settings > API, copie a Project URL e a publishable/anon public key.
+5. Abra config.js e substitua os dois textos COLE_AQUI... pelos valores do seu projeto. Use somente a chave publicável/anon. NUNCA use service_role/secret key no site.
+6. Em Authentication > URL Configuration, configure Site URL com o endereço do GitHub Pages, por exemplo https://SEU-USUARIO.github.io/SEU-REPOSITORIO/ e adicione esse mesmo endereço em Redirect URLs.
+7. Se a confirmação de e-mail estiver ativa, o usuário deverá confirmar o e-mail antes de entrar.
+
+PUBLICAR NO GITHUB
+1. Crie um repositório no GitHub.
+2. Envie os seis arquivos do site listados acima para a raiz do repositório (não é necessário enviar server.js nem o SQL).
+3. Abra Settings > Pages.
+4. Em Build and deployment, escolha Deploy from a branch.
+5. Selecione Branch: main e Folder: /(root), depois Save.
+6. Aguarde a publicação e abra o endereço exibido em Settings > Pages.
+
+IMPORTANTE
+- GitHub Pages hospeda somente os arquivos estáticos. O cadastro, login e catálogo online usam o Supabase.
+- O arquivo server.js é o servidor antigo Node/SQLite e NÃO deve ser enviado/esperado no GitHub Pages.
+- Não publique service_role keys, senhas, tokens privados ou arquivos .env.
+- A interface e os arquivos centrais existentes foram preservados; platform.js foi adaptado para usar Supabase.
+- Fotos são armazenadas como dados no registro do produto, então mantenha o tamanho reduzido.
