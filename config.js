@@ -1,12 +1,16 @@
 /* Policultiva — configuração pública do Supabase.
-   Cole aqui a Project URL e a publishable/anon key do seu projeto Supabase.
-   Nunca coloque service_role key ou senha administrativa neste arquivo. */
+   A publishable key pode ficar no frontend. Nunca use service_role/secret aqui. */
 (function () {
-  const SUPABASE_URL = 'COLE_AQUI_SUA_SUPABASE_PROJECT_URL';
-  const SUPABASE_ANON_KEY = 'COLE_AQUI_SUA_SUPABASE_PUBLISHABLE_OU_ANON_KEY';
-  if (!window.supabase || SUPABASE_URL.startsWith('COLE_AQUI') || SUPABASE_ANON_KEY.startsWith('COLE_AQUI')) {
-    console.warn('Policultiva: configure config.js com os dados públicos do Supabase.');
+  const SUPABASE_URL = 'https://fgizknrimvcyveuhgvwv.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_cG3zCeDUKbMxyQ5qQDWlrg_v7Pq2LLC';
+
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    console.error('Policultiva: biblioteca do Supabase não foi carregada.');
     return;
   }
-  window.POLICULTIVA_SUPABASE = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  window.POLICULTIVA_SUPABASE = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
 })();

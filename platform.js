@@ -6,70 +6,70 @@
   const opts = (a) => a.map((x) => ({ value: x, label: x }));
   async function api(path, method, body) {
     const sb = window.POLICULTIVA_SUPABASE;
-    if (!sb) throw new Error('Configure a URL e a chave pública do Supabase no arquivo config.js.');
-    const m = method || 'GET';
-    const current = async () => {
-      const { data, error } = await sb.auth.getUser();
-      if (error && error.name !== 'AuthSessionMissingError') throw error;
-      return data.user || null;
-    };
-    const userData = (u) => {
-      if (!u) return null;
-      const d = u.user_metadata || {};
-      return { id: u.id, email: u.email, name: d.name || '', farm: d.farm || '', phone: d.phone || '', location: d.location || '' };
-    };
-    const fail = (e) => { throw new Error(e?.message || 'Não foi possível concluir a operação.'); };
-    if (path === 'register' && m === 'POST') {
+    if (!sb) throw new Error('Supabase não foi configurado. Confira config.js e a conexão com a internet.');
+    method = (method || 'GET').toUpperCase();
+    const [resource, queryString = ''] = String(path).split('?');
+    const parts = resource.split('/');
+    const route = parts[0];
+    const id = parts[1];
+    const fail = (error) => { if (error) throw new Error(error.message || 'Erro ao acessar o Supabase.'); };
+
+    if (route === 'register' && method === 'POST') {
       const { data, error } = await sb.auth.signUp({
-        email: String(body.email || '').trim().toLowerCase(), password: body.password,
-        options: { data: { name: body.name, farm: body.farm || '', phone: body.phone || '', location: body.location || '' } }
+        email: String(body.email || '').trim().toLowerCase(),
+        password: String(body.password || ''),
+        options: { data: { name: body.name || '', farm: body.farm || '', phone: body.phone || '', location: body.location || '' } }
       });
-      if (error) fail(error);
-      if (!data.session) throw new Error('Cadastro criado. Confirme seu e-mail para conseguir entrar. Depois, faça login.');
+      fail(error);
+      if (!data.session) return { ok: true, confirmationRequired: true };
       return { ok: true };
     }
-    if (path === 'login' && m === 'POST') {
-      const { error } = await sb.auth.signInWithPassword({ email: String(body.email || '').trim().toLowerCase(), password: body.password });
-      if (error) fail(error);
-      return { ok: true };
+    if (route === 'login' && method === 'POST') {
+      const { error } = await sb.auth.signInWithPassword({ email: String(body.email || '').trim().toLowerCase(), password: String(body.password || '') });
+      fail(error); return { ok: true };
     }
-    if (path === 'logout' && m === 'POST') {
-      const { error } = await sb.auth.signOut(); if (error) fail(error); return { ok: true };
+    if (route === 'logout' && method === 'POST') {
+      const { error } = await sb.auth.signOut(); fail(error); return { ok: true };
     }
-    if (path === 'me') {
-      const u = await current(); return { user: userData(u) };
+    if (route === 'me') {
+      const { data, error } = await sb.auth.getUser(); fail(error);
+      const u = data.user;
+      return { user: u ? { id: u.id, email: u.email, name: u.user_metadata?.name || '', farm: u.user_metadata?.farm || '', phone: u.user_metadata?.phone || '', location: u.user_metadata?.location || '' } : null };
     }
-    if (path.startsWith('products')) {
-      const [route, queryString=''] = path.split('?');
-      const parts = route.split('/'); const id = parts[1] || null;
-      if (m === 'GET' && !id) {
-        const params = new URLSearchParams(queryString), q = params.get('q') || '', cat = params.get('category') || '', mine = params.get('mine') === '1';
-        const u = await current();
-        if (mine && !u) throw new Error('Entre na sua conta.');
-        let query = sb.from('products').select('*').order('created_at', { ascending: false });
-        if (mine) query = query.eq('owner_id', u.id);
-        if (cat) query = query.eq('category', cat);
-        if (q) query = query.or(`name.ilike.%${q.replace(/[(),]/g,' ')}%,description.ilike.%${q.replace(/[(),]/g,' ')}%,location.ilike.%${q.replace(/[(),]/g,' ')}%,farmer.ilike.%${q.replace(/[(),]/g,' ')}%`);
-        const { data, error } = await query; if (error) fail(error);
-        return { products: (data || []).map(x => ({...x, mine: !!u && x.owner_id === u.id})) };
+    if (route === 'products' && method === 'GET' && !id) {
+      const params = new URLSearchParams(queryString);
+      const q = params.get('q') || '';
+      const category = params.get('category') || '';
+      const mine = params.get('mine') === '1';
+      let query = sb.from('products').select('*').order('created_at', { ascending: false });
+      if (category) query = query.eq('category', category);
+      if (q) query = query.or(`name.ilike.%${q.replace(/[(),]/g, ' ')}%,description.ilike.%${q.replace(/[(),]/g, ' ')}%,location.ilike.%${q.replace(/[(),]/g, ' ')}%,farmer.ilike.%${q.replace(/[(),]/g, ' ')}%`);
+      if (mine) {
+        const { data: authData, error: authError } = await sb.auth.getUser(); fail(authError);
+        if (!authData.user) throw new Error('Entre na sua conta.');
+        query = query.eq('owner_id', authData.user.id);
       }
-      const u = await current(); if (!u) throw new Error('Entre na sua conta.');
-      if (m === 'POST' && !id) {
-        const meta = userData(u);
-        const row = { owner_id:u.id, farmer:meta.name, farm:meta.farm, name:body.name, category:body.category||'', description:body.description||'', quantity:Number(body.quantity), unit:body.unit||'kg', price:Number(body.price), photo:body.photo||'', location:body.location||'', contact:body.contact||'' };
-        const { error } = await sb.from('products').insert(row); if (error) fail(error); return {ok:true};
+      const { data, error } = await query; fail(error);
+      return { products: (data || []).map(p => ({ ...p, user_id: p.owner_id, mine: mine })) };
+    }
+    if (route === 'products') {
+      const { data: authData, error: authError } = await sb.auth.getUser(); fail(authError);
+      const user = authData.user;
+      if (!user) throw new Error('Entre na sua conta.');
+      if (method === 'POST' && !id) {
+        const meta = user.user_metadata || {};
+        const row = { owner_id: user.id, farmer: meta.name || '', farm: meta.farm || '', name: body.name || '', category: body.category || '', description: body.description || '', quantity: Number(body.quantity || 0), unit: body.unit || 'kg', price: Number(body.price || 0), photo: body.photo || '', location: body.location || '', contact: body.contact || '' };
+        const { error } = await sb.from('products').insert(row); fail(error); return { ok: true };
       }
-      if (id && m === 'PUT') {
-        const row = { name:body.name, category:body.category||'', description:body.description||'', quantity:Number(body.quantity), unit:body.unit||'kg', price:Number(body.price), photo:body.photo||'', location:body.location||'', contact:body.contact||'' };
-        const { data, error } = await sb.from('products').update(row).eq('id',id).eq('owner_id',u.id).select('id');
-        if (error) fail(error); if (!data?.length) throw new Error('Produto não encontrado ou você não tem permissão para alterá-lo.'); return {ok:true};
+      if (id && method === 'PUT') {
+        const row = { name: body.name || '', category: body.category || '', description: body.description || '', quantity: Number(body.quantity || 0), unit: body.unit || 'kg', price: Number(body.price || 0), photo: body.photo || '', location: body.location || '', contact: body.contact || '' };
+        const { error } = await sb.from('products').update(row).eq('id', id).eq('owner_id', user.id); fail(error); return { ok: true };
       }
-      if (id && m === 'DELETE') {
-        const { data, error } = await sb.from('products').delete().eq('id',id).eq('owner_id',u.id).select('id');
-        if (error) fail(error); if (!data?.length) throw new Error('Produto não encontrado ou você não tem permissão para excluí-lo.'); return {ok:true};
+      if (id && method === 'DELETE') {
+        const { error } = await sb.from('products').delete().eq('id', id).eq('owner_id', user.id); fail(error); return { ok: true };
       }
     }
-    throw new Error('Operação não reconhecida.');
+    throw new Error('Operação não reconhecida: ' + resource);
   }
   const nav = (r) => { window.location.hash = r; window.scrollTo(0, 0); };
   const useHash = () => { const [v, s] = useState(location.hash.slice(1)); useEffect(() => { const f = () => s(location.hash.slice(1)); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []); return v; };
@@ -103,7 +103,7 @@
     const [f, setF] = useState({ name: '', email: '', password: '', farm: '', phone: '', location: '' });
     const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-    const submit = async (e) => { e.preventDefault(); setErr(''); setBusy(true); try { await api(reg ? 'register' : 'login', 'POST', f); await onDone(); } catch (x) { setErr(x.message); } setBusy(false); };
+    const submit = async (e) => { e.preventDefault(); setErr(''); setBusy(true); try { const result = await api(reg ? 'register' : 'login', 'POST', f); if (result.confirmationRequired) { setErr('Conta criada! Confirme seu e-mail pelo link enviado antes de entrar.'); return; } await onDone(); } catch (x) { setErr(x.message); } setBusy(false); };
     return h('main', { className: 'max-w-md mx-auto gutter py-10' }, h(Card, null, h(CardContent, null,
       h('div', { className: 'flex items-center gap-3 mb-4' }, h(Logo), h('h1', { className: 'font-heading text-2xl font-extrabold' }, reg ? 'Criar conta' : 'Entrar')),
       h('form', { onSubmit: submit, className: 'space-y-3' },

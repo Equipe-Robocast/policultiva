@@ -6,12 +6,12 @@
   <meta name="description" content="Policultiva: gerencie talhões, culturas, irrigação, dispositivos do solo e finanças da sua fazenda em um só lugar.">
   <meta name="theme-color" content="#047857">
   <title>Policultiva</title>
-  <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="logo.svg">
+  <link rel="icon" href="./logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 
   <!-- Tailwind (CDN) e configuração das cores do tema -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -41,12 +41,12 @@
 <body>
   <div id="root"></div>
 
+  <!-- Bibliotecas globais: carregar antes da configuração e dos módulos do app. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-  <script src="script.js"></script>
-  <!-- Supabase: configure URL e chave pública em config.js -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script src="platform.js"></script>
+  <script src="./config.js"></script>
+  <script src="./script.js"></script>
+  <script src="./platform.js"></script>
 </body>
 </html>
